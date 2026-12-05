@@ -159,6 +159,8 @@ function normalizeState(r) {
         // Rondas de poder guardadas y bloqueo de edición.
         powerRounds: Array.isArray(r.powerRounds) ? r.powerRounds : [],
         powersLocked: r.powersLocked === true,
+        // Noticias y planes de guerra publicados por los admins.
+        news: Array.isArray(r.news) ? r.news : [],
     };
 }
 
@@ -292,6 +294,22 @@ function trainSchedule(p) {
     if (trainDate && !/^\d{4}-\d{2}-\d{2}$/.test(trainDate)) throw new ApiError('invalid');
     if (trainTime && !/^\d{2}:\d{2}$/.test(trainTime)) throw new ApiError('invalid');
     return { trainDate, trainTime };
+}
+
+function newsFields(p) {
+    const link = text(p.link, 300, { required: false });
+    if (link) {
+        let u;
+        try { u = new URL(link); } catch { throw new ApiError('bad_url'); }
+        if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new ApiError('bad_url');
+    }
+    return {
+        type: oneOf(p.type, ['news', 'war']),
+        title: text(p.title, 100),
+        body: text(p.body, 2000, { required: false }),
+        link,
+        pinned: p.pinned === true,
+    };
 }
 
 // Busca un tren por id; los trenes viejos (sin id) se buscan por fecha, conductor y VIP.
@@ -436,6 +454,22 @@ const adminActions = {
 
     togglePowersLock(state) {
         state.powersLocked = !state.powersLocked;
+    },
+
+    // ---- Noticias / planes de guerra ----
+    addNews(state, p) {
+        state.news.push({ id: Date.now() * 1000 + crypto.randomInt(1000), date: new Date().toISOString(), ...newsFields(p) });
+        if (state.news.length > 50) state.news.splice(0, state.news.length - 50);
+    },
+    updateNews(state, p) {
+        const idx = state.news.findIndex(n => String(n.id) === String(p.id));
+        if (idx === -1) throw new ApiError('not_found', 404);
+        state.news[idx] = { ...state.news[idx], ...newsFields(p), edited: new Date().toISOString() };
+    },
+    deleteNews(state, p) {
+        const before = state.news.length;
+        state.news = state.news.filter(n => String(n.id) !== String(p.id));
+        if (state.news.length === before) throw new ApiError('not_found', 404);
     },
 
     // Cargar varios trenes de una vez (ej: la semana).

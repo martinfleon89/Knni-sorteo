@@ -145,6 +145,22 @@
                 <div id="home-trains" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
             </div>
 
+            <!-- Noticias y planes de guerra -->
+            <div class="card-glass p-5 sm:p-6 rounded-2xl border-2 border-red-900/50 bg-gradient-to-br from-red-950/20 via-[#0c120e]/80 to-stone-900 space-y-3">
+                <div class="flex justify-between items-center gap-2">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 rounded-xl bg-red-900/40 border border-red-600/50 text-red-300 flex items-center justify-center text-lg">
+                            <i class="fa-solid fa-scroll"></i>
+                        </div>
+                        <h2 class="font-cinzel font-bold text-lg sm:text-xl text-yellow-400" data-i="news-title">Noticias y Planes de Guerra</h2>
+                    </div>
+                    <button id="btn-add-news" onclick="checkAdmin(() => openNewsModal())" class="hidden text-xs bg-yellow-900/40 border border-yellow-600/50 text-yellow-400 px-2 py-1 rounded hover:bg-yellow-800/50 transition-all whitespace-nowrap">
+                        <i class="fa-solid fa-plus"></i> <span data-i="btn-add-news">Publicar</span>
+                    </button>
+                </div>
+                <div id="news-list" class="space-y-3"></div>
+            </div>
+
             <!-- Discord -->
             <div class="card-glass p-5 rounded-2xl border-2 border-[#5865F2]/50 bg-gradient-to-br from-[#5865F2]/20 via-[#0c120e]/80 to-stone-900 relative">
                 <button id="btn-edit-discord" onclick="checkAdmin(() => openEditDiscordModal())" class="hidden absolute top-4 right-4 text-xs bg-[#5865F2]/40 border border-[#5865F2] text-white px-2 py-1 rounded hover:bg-[#5865F2]/60 transition-all flex items-center space-x-1">
@@ -161,33 +177,6 @@
                 </div>
             </div>
 
-            <!-- MVPs -->
-            <div class="card-glass p-5 sm:p-6 rounded-xl border-t-2 border-t-yellow-600 space-y-4 relative">
-                <button id="btn-edit-mvp" onclick="checkAdmin(() => openEditMvpModal())" class="hidden absolute top-4 right-4 text-xs bg-yellow-900/40 border border-yellow-600/50 text-yellow-400 px-2 py-1 rounded hover:bg-yellow-800/50 transition-all flex items-center space-x-1">
-                    <i class="fa-solid fa-pen-to-square"></i> <span class="hidden sm:inline" data-i="btn-edit-mvp">Editar MVPs</span>
-                </button>
-                <h3 class="font-cinzel font-bold text-lg text-yellow-500" data-i="mvp-hall-title">Salón de MVPs y Campeones</h3>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <div class="bg-[#090d0a] border border-green-900/50 rounded-xl p-3.5 space-y-2">
-                        <p class="text-[10px] font-bold text-stone-400 uppercase font-cinzel" data-i="mvp-week">MVP de la Semana</p>
-                        <h4 id="display-mvp-week" class="font-cinzel font-bold text-sm text-stone-100">---</h4>
-                        <div class="border-t border-green-900/40 pt-2">
-                            <p class="text-[10px] font-bold text-stone-400 uppercase font-cinzel" data-i="champ-week">Campeón de la Semana</p>
-                            <h5 id="display-champion" class="font-cinzel font-bold text-sm text-yellow-500">---</h5>
-                        </div>
-                    </div>
-                    <div class="bg-[#090d0a] border border-green-900/50 rounded-xl p-3.5 space-y-1">
-                        <p class="text-[10px] font-bold text-stone-400 uppercase font-cinzel" data-i="mvp-ds">MVP Desert Storm</p>
-                        <div><span class="text-[9px] text-stone-500 uppercase">T1:</span> <span id="display-mvp-ds-1" class="font-cinzel font-bold text-sm text-stone-100">---</span></div>
-                        <div><span class="text-[9px] text-stone-500 uppercase">T2:</span> <span id="display-mvp-ds-2" class="font-cinzel font-bold text-sm text-stone-100">---</span></div>
-                    </div>
-                    <div class="bg-[#090d0a] border border-green-900/50 rounded-xl p-3.5 space-y-1">
-                        <p class="text-[10px] font-bold text-stone-400 uppercase font-cinzel" data-i="mvp-cs">MVP Cañón Storm</p>
-                        <div><span class="text-[9px] text-stone-500 uppercase">T1:</span> <span id="display-mvp-cs-1" class="font-cinzel font-bold text-sm text-stone-100">---</span></div>
-                        <div><span class="text-[9px] text-stone-500 uppercase">T2:</span> <span id="display-mvp-cs-2" class="font-cinzel font-bold text-sm text-stone-100">---</span></div>
-                    </div>
-                </div>
-            </div>
         </div>
 
         <!-- TAB 2: INSCRIPCIONES -->
@@ -497,39 +486,33 @@
         </div>
     </div>
 
-    <!-- MODAL EDITAR MVPs -->
-    <div id="edit-mvp-modal" class="hidden fixed inset-0 z-[200] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
-        <div class="card-glass p-6 rounded-xl w-full max-w-md space-y-4 text-xs sm:text-sm border border-yellow-700/50">
-            <h3 class="font-cinzel font-bold text-lg text-yellow-500" data-i="modal-mvp-title">Configurar Salón de MVPs y Campeones</h3>
-            <div class="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
-                <div>
-                    <label class="text-[10px] text-yellow-400 uppercase block mb-1" data-i="mvp-week">MVP de la Semana</label>
-                    <input type="text" id="adm-mvp-week" class="w-full bg-[#090d0a] border border-green-900 rounded-lg px-3 py-2 text-stone-200 outline-none">
-                </div>
-                <div>
-                    <label class="text-[10px] text-yellow-400 uppercase block mb-1" data-i="champ-week">Campeón de la Semana</label>
-                    <input type="text" id="adm-champion" class="w-full bg-[#090d0a] border border-green-900 rounded-lg px-3 py-2 text-stone-200 outline-none">
-                </div>
-                <div>
-                    <label class="text-[10px] text-yellow-400 uppercase block mb-1" data-i="mvp-ds1">MVP Desert Storm (T1)</label>
-                    <input type="text" id="adm-mvp-ds-1" class="w-full bg-[#090d0a] border border-green-900 rounded-lg px-3 py-2 text-stone-200 outline-none">
-                </div>
-                <div>
-                    <label class="text-[10px] text-yellow-400 uppercase block mb-1" data-i="mvp-ds2">MVP Desert Storm (T2)</label>
-                    <input type="text" id="adm-mvp-ds-2" class="w-full bg-[#090d0a] border border-green-900 rounded-lg px-3 py-2 text-stone-200 outline-none">
-                </div>
-                <div>
-                    <label class="text-[10px] text-yellow-400 uppercase block mb-1" data-i="mvp-cs1">MVP Cañón Storm (T1)</label>
-                    <input type="text" id="adm-mvp-cs-1" class="w-full bg-[#090d0a] border border-green-900 rounded-lg px-3 py-2 text-stone-200 outline-none">
-                </div>
-                <div>
-                    <label class="text-[10px] text-yellow-400 uppercase block mb-1" data-i="mvp-cs2">MVP Cañón Storm (T2)</label>
-                    <input type="text" id="adm-mvp-cs-2" class="w-full bg-[#090d0a] border border-green-900 rounded-lg px-3 py-2 text-stone-200 outline-none">
-                </div>
+    <!-- MODAL NOTICIA (admin) -->
+    <div id="news-modal" class="hidden fixed inset-0 z-[200] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+        <div class="card-glass p-5 rounded-xl w-full max-w-lg space-y-3 text-xs sm:text-sm border border-yellow-700/50 flex flex-col max-h-[90vh] overflow-y-auto">
+            <h3 id="news-modal-title" class="font-cinzel font-bold text-base text-yellow-500">Publicar Noticia</h3>
+            <div>
+                <label class="text-[10px] text-yellow-400 uppercase block mb-1" data-i="lbl-news-type">Tipo</label>
+                <select id="news-type" class="w-full bg-[#090d0a] border border-green-900 rounded-lg px-3 py-2 text-stone-200 outline-none">
+                    <option value="news" data-i="t_news">📢 Novedad</option>
+                    <option value="war" data-i="t_war">⚔️ Plan de guerra</option>
+                </select>
             </div>
-            <div class="flex justify-end space-x-2 pt-2">
-                <button onclick="closeEditMvpModal()" class="px-3 py-1.5 bg-stone-800 text-stone-300 rounded-lg" data-i="btn-cancel">Cancelar</button>
-                <button onclick="saveMvpChanges()" class="px-3 py-1.5 bg-yellow-700 text-stone-100 rounded-lg font-bold" data-i="btn-save">Guardar</button>
+            <div>
+                <label class="text-[10px] text-yellow-400 uppercase block mb-1" data-i="lbl-news-title">Título</label>
+                <input type="text" id="news-title-input" maxlength="100" class="w-full bg-[#090d0a] border border-green-900 rounded-lg px-3 py-2 text-stone-200 outline-none">
+            </div>
+            <div>
+                <label class="text-[10px] text-yellow-400 uppercase block mb-1" data-i="lbl-news-body">Texto (puedes pegarlo desde Discord)</label>
+                <textarea id="news-body" rows="7" maxlength="2000" class="w-full bg-[#090d0a] border border-green-900 rounded-lg px-3 py-2 text-stone-200 outline-none resize-y"></textarea>
+            </div>
+            <div>
+                <label class="text-[10px] text-yellow-400 uppercase block mb-1" data-i="lbl-news-link">Enlace (opcional, ej: mensaje de Discord)</label>
+                <input type="url" id="news-link" maxlength="300" placeholder="https://discord.com/channels/..." class="w-full bg-[#090d0a] border border-green-900 rounded-lg px-3 py-2 text-stone-200 outline-none">
+            </div>
+            <label class="flex items-center gap-2 text-stone-300"><input type="checkbox" id="news-pinned"> <span data-i="lbl-news-pinned">Fijar arriba</span></label>
+            <div class="flex justify-end space-x-2 pt-1">
+                <button onclick="closeModal('news-modal')" class="px-3 py-1.5 bg-stone-800 text-stone-300 rounded-lg" data-i="btn-cancel">Cancelar</button>
+                <button onclick="saveNews()" class="px-3 py-1.5 bg-yellow-700 text-stone-100 rounded-lg font-bold" data-i="btn-save">Guardar</button>
             </div>
         </div>
     </div>
@@ -601,6 +584,8 @@
         let suspendedEvents = { CS: false, DS: false }; 
         let claimsData = [];
         let powerRounds = [];
+        let news = [];
+        let newsExpanded = false;
         let powersLocked = false;
         let registrationCycle = {};
         
@@ -693,7 +678,14 @@
                 "modal-rounds-title": "Rondas de Poder Guardadas", "t_no_rounds": "Todavía no hay rondas guardadas.",
                 "confirm_delete_round": "¿Borrar esta ronda guardada?", "t_warriors": "guerreros", "modal-power-history": "Historial de Poder",
                 "t_current": "Actual", "prompt_rename": "Nuevo nombre para", "alert_renamed": "✅ ¡Nombre actualizado!",
-                "prelist_note": "Las listas se reinician cada vez que abren las inscripciones.", "t_since": "desde", "t_round": "Ronda"
+                "prelist_note": "Las listas se reinician cada vez que abren las inscripciones.", "t_since": "desde", "t_round": "Ronda",
+                "news-title": "Noticias y Planes de Guerra", "btn-add-news": "Publicar", "t_news": "📢 Novedad", "t_war": "⚔️ Plan de guerra",
+                "t_no_news": "Todavía no hay noticias publicadas.", "t_show_all": "Ver todas", "t_show_less": "Ver menos",
+                "t_open_discord": "Ver en Discord", "t_open_link": "Abrir enlace", "modal-news-add": "Publicar Noticia",
+                "modal-news-edit": "Editar Noticia", "lbl-news-type": "Tipo", "lbl-news-title": "Título",
+                "lbl-news-body": "Texto (puedes pegarlo desde Discord)", "lbl-news-link": "Enlace (opcional, ej: mensaje de Discord)",
+                "lbl-news-pinned": "Fijar arriba", "alert_news_title": "Escribe un título.", "alert_news_ok": "✅ ¡Publicado!",
+                "confirm_delete_news": "¿Borrar esta publicación?", "t_pinned": "Fijada"
             },
             EN: {
                 "menu": "Menu", "menu-home": "Home", "menu-insc": "DS & CS Registration", "menu-sorteo": "Divine Draw", "menu-powers": "Battalion & Powers",
@@ -774,7 +766,14 @@
                 "modal-rounds-title": "Saved Power Rounds", "t_no_rounds": "No saved rounds yet.",
                 "confirm_delete_round": "Delete this saved round?", "t_warriors": "warriors", "modal-power-history": "Power History",
                 "t_current": "Current", "prompt_rename": "New name for", "alert_renamed": "✅ Name updated!",
-                "prelist_note": "Lists reset every time registrations open.", "t_since": "since", "t_round": "Round"
+                "prelist_note": "Lists reset every time registrations open.", "t_since": "since", "t_round": "Round",
+                "news-title": "News & War Plans", "btn-add-news": "Post", "t_news": "📢 News", "t_war": "⚔️ War plan",
+                "t_no_news": "No news posted yet.", "t_show_all": "Show all", "t_show_less": "Show less",
+                "t_open_discord": "View on Discord", "t_open_link": "Open link", "modal-news-add": "Post News",
+                "modal-news-edit": "Edit News", "lbl-news-type": "Type", "lbl-news-title": "Title",
+                "lbl-news-body": "Text (you can paste it from Discord)", "lbl-news-link": "Link (optional, e.g. Discord message)",
+                "lbl-news-pinned": "Pin to top", "alert_news_title": "Enter a title.", "alert_news_ok": "✅ Posted!",
+                "confirm_delete_news": "Delete this post?", "t_pinned": "Pinned"
             }
         };
 
@@ -858,7 +857,7 @@
 
         function renderAll() {
             initDashboard();
-            renderMvpUI();
+            renderNews();
             updateTurnHours();
             updateRegistrationState();
             renderPreLists();
@@ -907,6 +906,7 @@
             powerRounds = Array.isArray(record.powerRounds) ? record.powerRounds : [];
             powersLocked = record.powersLocked === true;
             registrationCycle = record.registrationCycle || {};
+            news = Array.isArray(record.news) ? record.news : [];
         }
 
         function authHeaders() {
@@ -1176,13 +1176,81 @@
             renderHomeTrains();
         }
 
-        function renderMvpUI() {
-            document.getElementById('display-mvp-week').textContent = mvpConfig.week || '---';
-            document.getElementById('display-champion').textContent = mvpConfig.champion || '---';
-            document.getElementById('display-mvp-ds-1').textContent = mvpConfig.ds1 || '---';
-            document.getElementById('display-mvp-ds-2').textContent = mvpConfig.ds2 || '---';
-            document.getElementById('display-mvp-cs-1').textContent = mvpConfig.cs1 || '---';
-            document.getElementById('display-mvp-cs-2').textContent = mvpConfig.cs2 || '---';
+        // ---- Noticias y planes de guerra ----
+        // Convierte las direcciones web del texto (ya escapado) en enlaces.
+        function linkify(escaped) {
+            return escaped.replace(/https?:\/\/[^\s<]+/g, m => `<a href="${m}" target="_blank" rel="noopener noreferrer" class="text-[#8b95f7] underline break-all">${m}</a>`);
+        }
+        function sortedNews() {
+            return [...news].sort((a, b) => (Number(!!b.pinned) - Number(!!a.pinned)) || String(b.date).localeCompare(String(a.date)));
+        }
+        function renderNews() {
+            const box = document.getElementById('news-list');
+            if (!box) return;
+            const list = sortedNews();
+            if (!list.length) { box.innerHTML = `<div class="text-stone-500 italic text-sm">${getT('t_no_news')}</div>`; return; }
+            const admin = isAdmin();
+            const shown = newsExpanded ? list : list.slice(0, 3);
+            box.innerHTML = shown.map(n => {
+                const war = n.type === 'war';
+                const when = new Date(n.date);
+                const whenTxt = isNaN(when) ? '' : when.toLocaleString(currentLang === 'ES' ? 'es' : 'en', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+                const link = n.link ? safeUrl(n.link) : '#';
+                const linkBtn = n.link && link !== '#'
+                    ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-lg ${/discord/i.test(link) ? 'bg-[#5865F2] text-white' : 'bg-stone-800 text-stone-200'}">
+                        <i class="${/discord/i.test(link) ? 'fa-brands fa-discord' : 'fa-solid fa-link'}"></i> ${getT(/discord/i.test(link) ? 't_open_discord' : 't_open_link')}</a>`
+                    : '';
+                const adminBtns = admin
+                    ? `<span class="flex gap-3"><button onclick="openNewsModal('${escapeHtml(String(n.id))}')" class="text-yellow-400"><i class="fa-solid fa-pen-to-square"></i></button>
+                       <button onclick="deleteNews('${escapeHtml(String(n.id))}')" class="text-red-400"><i class="fa-solid fa-trash"></i></button></span>`
+                    : '';
+                return `<article class="bg-[#090d0a] rounded-xl border ${war ? 'border-red-800/60' : 'border-[#5865F2]/40'} p-3.5 space-y-2">
+                    <div class="flex justify-between items-start gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${war ? 'bg-red-900/70 text-red-200' : 'bg-[#5865F2]/30 text-indigo-200'}">${getT(war ? 't_war' : 't_news')}</span>
+                            ${n.pinned ? `<span class="text-[10px] text-yellow-400"><i class="fa-solid fa-thumbtack"></i> ${getT('t_pinned')}</span>` : ''}
+                            <span class="text-[10px] text-stone-500 font-mono">${escapeHtml(whenTxt)}</span>
+                        </div>
+                        ${adminBtns}
+                    </div>
+                    <h3 class="font-cinzel font-bold text-sm sm:text-base text-stone-100">${escapeHtml(n.title)}</h3>
+                    ${n.body ? `<div class="text-xs sm:text-sm text-stone-300 whitespace-pre-wrap break-words">${linkify(escapeHtml(n.body))}</div>` : ''}
+                    ${linkBtn}
+                </article>`;
+            }).join('') + (list.length > 3
+                ? `<button onclick="newsExpanded = !newsExpanded; renderNews()" class="w-full text-center text-[11px] text-stone-400 hover:text-yellow-400 underline">${newsExpanded ? getT('t_show_less') : `${getT('t_show_all')} (${list.length})`}</button>`
+                : '');
+        }
+        let editingNewsId = null;
+        function openNewsModal(id) {
+            const n = id ? news.find(x => String(x.id) === String(id)) : null;
+            editingNewsId = n ? n.id : null;
+            document.getElementById('news-modal-title').textContent = getT(n ? 'modal-news-edit' : 'modal-news-add');
+            document.getElementById('news-type').value = n ? n.type : 'news';
+            document.getElementById('news-title-input').value = n ? n.title : '';
+            document.getElementById('news-body').value = n ? (n.body || '') : '';
+            document.getElementById('news-link').value = n ? (n.link || '') : '';
+            document.getElementById('news-pinned').checked = n ? !!n.pinned : false;
+            document.getElementById('news-modal').classList.remove('hidden');
+        }
+        async function saveNews() {
+            const payload = {
+                type: document.getElementById('news-type').value,
+                title: document.getElementById('news-title-input').value.trim(),
+                body: document.getElementById('news-body').value.trim(),
+                link: document.getElementById('news-link').value.trim(),
+                pinned: document.getElementById('news-pinned').checked,
+            };
+            if (!payload.title) { alert(getT('alert_news_title')); return; }
+            if (payload.link && safeUrl(payload.link) === '#') { alert(getT('alert_bad_url')); return; }
+            closeModal('news-modal');
+            const r = editingNewsId ? await callApi('updateNews', { id: editingNewsId, ...payload }) : await callApi('addNews', payload);
+            if (r.ok) alert(getT('alert_news_ok')); else showApiError(r);
+        }
+        async function deleteNews(id) {
+            if (!isAdmin() || !confirm(getT('confirm_delete_news'))) return;
+            const r = await callApi('deleteNews', { id });
+            if (!r.ok) showApiError(r);
         }
 
         // ================= INSCRIPCIONES =================
@@ -1783,12 +1851,9 @@
             const list = last30Trains();
             if (!list.length) { box.innerHTML = `<div class="col-span-2 text-stone-500 italic">${getT('t_no_records')}</div>`; return; }
             const col = (role, title, color) => {
-                const counts = {};
-                list.forEach(it => { const k = String(it[role]).toLowerCase(); counts[k] = (counts[k] || 0) + 1; });
                 const items = list.map(it => {
-                    const c = counts[String(it[role]).toLowerCase()];
                     return `<li class="flex justify-between gap-2 border-b border-green-900/20 py-0.5">
-                        <span class="${color} truncate">${escapeHtml(it[role])}${c > 1 ? ` <span class="text-[9px] text-red-300 font-bold">×${c}</span>` : ''}</span>
+                        <span class="${color} truncate">${escapeHtml(it[role])}</span>
                         <span class="text-stone-500 font-mono text-[10px] whitespace-nowrap">${escapeHtml(trainShortDay(it))}</span></li>`;
                 }).join('');
                 return `<div><h4 class="font-cinzel text-[10px] uppercase text-stone-400 mb-1">${title}</h4><ol class="text-xs space-y-0.5">${items}</ol></div>`;
@@ -1896,7 +1961,7 @@
             const inboxBtn = document.getElementById('admin-inbox-btn');
             const inboxBadge = document.getElementById('inbox-badge');
 
-            ['btn-add-train-home', 'btn-add-train-hist', 'btn-week-home', 'btn-week-hist', 'btn-edit-discord', 'btn-edit-mvp', 'powers-admin-bar'].forEach(id => {
+            ['btn-add-train-home', 'btn-add-train-hist', 'btn-week-home', 'btn-week-hist', 'btn-edit-discord', 'btn-add-news', 'powers-admin-bar'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.classList.toggle('hidden', !admin);
             });
@@ -1974,24 +2039,9 @@
             if (r.ok) alert(getT('alert_dc_ok')); else showApiError(r);
         }
 
-        function openEditMvpModal() {
-            document.getElementById('adm-mvp-week').value = mvpConfig.week; document.getElementById('adm-champion').value = mvpConfig.champion;
-            document.getElementById('adm-mvp-ds-1').value = mvpConfig.ds1; document.getElementById('adm-mvp-ds-2').value = mvpConfig.ds2;
-            document.getElementById('adm-mvp-cs-1').value = mvpConfig.cs1; document.getElementById('adm-mvp-cs-2').value = mvpConfig.cs2;
-            document.getElementById('edit-mvp-modal').classList.remove('hidden');
-        }
-        function closeEditMvpModal() { document.getElementById('edit-mvp-modal').classList.add('hidden'); }
-        async function saveMvpChanges() {
-            const v = id => document.getElementById(id).value.trim();
-            const newMvp = { week: v('adm-mvp-week'), champion: v('adm-champion'), ds1: v('adm-mvp-ds-1'), ds2: v('adm-mvp-ds-2'), cs1: v('adm-mvp-cs-1'), cs2: v('adm-mvp-cs-2') };
-            closeEditMvpModal();
-            const r = await callApi('saveMvp', newMvp);
-            if (r.ok) alert(getT('alert_mvp_ok')); else showApiError(r);
-        }
-
         // ================= ARRANQUE =================
         function anyModalOpen() {
-            return ['member-gate', 'inbox-modal', 'admin-password-modal', 'edit-train-modal', 'edit-discord-modal', 'edit-mvp-modal', 'add-member-modal',
+            return ['member-gate', 'inbox-modal', 'admin-password-modal', 'edit-train-modal', 'edit-discord-modal', 'news-modal', 'add-member-modal',
                 'power-history-modal', 'rounds-modal', 'week-modal']
                 .some(id => !document.getElementById(id).classList.contains('hidden'));
         }
