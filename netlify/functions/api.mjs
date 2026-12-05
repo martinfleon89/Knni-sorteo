@@ -153,7 +153,58 @@ function normalizeState(r) {
         registrations: r.registrations && typeof r.registrations === 'object' ? r.registrations : {},
         suspendedEvents: { CS: false, DS: false, ...(r.suspendedEvents || {}) },
         claimsData: Array.isArray(r.claimsData) ? r.claimsData : [],
+        // Semana de inscripción actual de cada evento y listas de semanas anteriores.
+        registrationCycle: r.registrationCycle && typeof r.registrationCycle === 'object' ? r.registrationCycle : {},
+        registrationHistory: Array.isArray(r.registrationHistory) ? r.registrationHistory : [],
+        // Rondas de poder guardadas y bloqueo de edición.
+        powerRounds: Array.isArray(r.powerRounds) ? r.powerRounds : [],
+        powersLocked: r.powersLocked === true,
     };
+}
+
+// ---------- Reinicio semanal de inscripciones ----------
+let nowFn = () => new Date();
+// Solo para pruebas locales.
+export function _setNow(fn) { nowFn = fn; }
+
+const OPEN_HOUR = { CS: 120, DS: 144 }; // horas desde el domingo 00:00 (servidor): CS viernes, DS sábado
+const MAX_REG_HISTORY = 30;
+
+// Día (AAAA-MM-DD, hora del servidor) en que abrieron por última vez las inscripciones de cada evento.
+function currentCycles(now = nowFn()) {
+    const s = new Date(now.getTime() - 2 * 3600000);
+    const weekStart = Date.UTC(s.getUTCFullYear(), s.getUTCMonth(), s.getUTCDate() - s.getUTCDay());
+    const out = {};
+    for (const ev of EVENTS) {
+        let open = weekStart + OPEN_HOUR[ev] * 3600000;
+        if (open > s.getTime()) open -= 7 * 24 * 3600000;
+        out[ev] = new Date(open).toISOString().slice(0, 10);
+    }
+    return out;
+}
+function needsRollover(state, cycles) {
+    return EVENTS.some(ev => state.registrationCycle[ev] !== cycles[ev]);
+}
+// Al abrir una nueva semana: las listas anteriores pasan al historial y la lista empieza vacía.
+// La primera vez (sin semana registrada) no se borra nada: solo se anota la semana actual.
+function applyRollover(state, cycles) {
+    for (const ev of EVENTS) {
+        const prev = state.registrationCycle[ev];
+        if (prev === cycles[ev]) continue;
+        if (prev) {
+            const lists = {};
+            let any = false;
+            for (const t of TEAMS) {
+                const key = `${ev} - ${t}`;
+                lists[t] = state.registrations[key] || [];
+                if (lists[t].length) any = true;
+                state.registrations[key] = [];
+            }
+            if (any) state.registrationHistory.push({ event: ev, cycle: prev, lists });
+        }
+        state.registrationCycle[ev] = cycles[ev];
+    }
+    if (state.registrationHistory.length > MAX_REG_HISTORY) state.registrationHistory.splice(0, state.registrationHistory.length - MAX_REG_HISTORY);
 }
 
 // Lo que ve cada usuario: los reclamos solo los ve el admin.
@@ -217,7 +268,7 @@ function memberName(state, v) {
 }
 
 // Horario del servidor del juego: UTC-2. Misma lógica que muestra la página.
-function isEventOpen(ev, now = new Date()) {
+function isEventOpen(ev, now = nowFn()) {
     const d = new Date(now.getTime() - 2 * 3600000);
     const h = d.getUTCDay() * 24 + d.getUTCHours() + d.getUTCMinutes() / 60;
     if (ev === 'CS') return h >= 120 || h < 35;
@@ -288,7 +339,8 @@ const publicActions = {
         });
     },
 
-    updatePower(state, p) {
+    updatePower(state, p, admin) {
+        if (state.powersLocked && !admin) throw new ApiError('powers_locked', 409);
         const name = memberName(state, p.name);
         const field = oneOf(p.field, ['m1', 'm2', 'm3', 'troop']);
         let value;
@@ -325,6 +377,84 @@ const adminActions = {
         state.allianceNames.push(name);
         state.allianceNames.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
         state.powersData[name] = { m1: '00.00', m2: '00.00', m3: '00.00', troop: 'Tank' };
+    },
+
+    // Cambiar el nombre de un jugador en todos lados.
+    renameMember(state, p) {
+        const oldName = memberName(state, p.name);
+        const newName = text(p.newName, 40);
+        if (newName === oldName) return;
+        if (state.allianceNames.some(n => n !== oldName && n.toLowerCase() === newName.toLowerCase())) throw new ApiError('exists', 409);
+        const same = n => String(n).toLowerCase() === oldName.toLowerCase();
+        state.allianceNames = state.allianceNames.map(n => (n === oldName ? newName : n))
+            .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+        if (state.powersData[oldName]) { state.powersData[newName] = state.powersData[oldName]; delete state.powersData[oldName]; }
+        for (const key of Object.keys(state.registrations)) {
+            state.registrations[key] = (state.registrations[key] || []).map(i => (same(i.name) ? { ...i, name: newName } : i));
+        }
+        for (const h of state.registrationHistory) {
+            for (const t of Object.keys(h.lists || {})) h.lists[t] = h.lists[t].map(i => (same(i.name) ? { ...i, name: newName } : i));
+        }
+        for (const r of state.powerRounds) {
+            if (r.data && r.data[oldName]) { r.data[newName] = r.data[oldName]; delete r.data[oldName]; }
+        }
+        for (const h of state.historyData) {
+            if (same(h.Driver)) h.Driver = newName;
+            if (same(h.VIP)) h.VIP = newName;
+        }
+    },
+
+    // Guarda los poderes actuales como una ronda y (opcional) vacía los valores para la ronda nueva.
+    closePowerRound(state, p) {
+        const data = {};
+        for (const name of state.allianceNames) {
+            const v = state.powersData[name];
+            if (!v) continue;
+            const hasValue = ['m1', 'm2', 'm3'].some(f => v[f] && parseFloat(String(v[f]).replace(',', '.')) > 0);
+            if (hasValue) data[name] = { m1: v.m1 || '', m2: v.m2 || '', m3: v.m3 || '', troop: v.troop || 'Tank' };
+        }
+        if (!Object.keys(data).length) throw new ApiError('nothing_to_save');
+        state.powerRounds.push({
+            id: Date.now() * 1000 + crypto.randomInt(1000),
+            date: new Date().toISOString(),
+            label: text(p.label, 40, { required: false }),
+            data,
+        });
+        if (state.powerRounds.length > 60) state.powerRounds.splice(0, state.powerRounds.length - 60);
+        if (p.clear !== false) {
+            for (const name of Object.keys(state.powersData)) {
+                state.powersData[name] = { ...state.powersData[name], m1: '00.00', m2: '00.00', m3: '00.00' };
+            }
+        }
+    },
+
+    deletePowerRound(state, p) {
+        const before = state.powerRounds.length;
+        state.powerRounds = state.powerRounds.filter(r => String(r.id) !== String(p.id));
+        if (state.powerRounds.length === before) throw new ApiError('not_found', 404);
+    },
+
+    togglePowersLock(state) {
+        state.powersLocked = !state.powersLocked;
+    },
+
+    // Cargar varios trenes de una vez (ej: la semana).
+    addTrains(state, p) {
+        const list = Array.isArray(p.trains) ? p.trains.slice(0, 14) : [];
+        if (!list.length) throw new ApiError('invalid');
+        const base = Date.now() * 1000;
+        list.forEach((tr, i) => {
+            const sched = trainSchedule(tr);
+            if (!sched.trainDate) throw new ApiError('invalid');
+            state.historyData.push({
+                id: base + i,
+                Date: text(p.date, 30),
+                Driver: text(tr.driver, 60),
+                VIP: text(tr.vip, 60),
+                Config: 'Manual',
+                ...sched,
+            });
+        });
     },
 
     deleteMember(state, p) {
@@ -400,7 +530,9 @@ export default async function handler(req, context) {
 
         if (req.method === 'GET') {
             if (!member) return json({ ok: false, error: 'member_required' }, 401);
-            const { state } = await readState();
+            const cycles = currentCycles();
+            let { state } = await readState();
+            if (needsRollover(state, cycles)) state = await updateState(s => applyRollover(s, cycles));
             return json({ ok: true, admin, state: viewFor(state, admin) });
         }
         if (req.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405);
@@ -438,7 +570,8 @@ export default async function handler(req, context) {
         // Leer lo último → aplicar el cambio → guardar. Todo en el servidor.
         let current = null;
         try {
-            const saved = await updateState(state => { current = state; fn(state, body, admin); });
+            const cycles = currentCycles();
+            const saved = await updateState(state => { applyRollover(state, cycles); current = state; fn(state, body, admin); });
             return json({ ok: true, state: viewFor(saved, admin) });
         } catch (err) {
             // Error de validación (duplicado, cerrado...): se devuelve también el estado actual.
