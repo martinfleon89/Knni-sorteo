@@ -169,7 +169,12 @@ let nowFn = () => new Date();
 // Solo para pruebas locales.
 export function _setNow(fn) { nowFn = fn; }
 
-const OPEN_HOUR = { CS: 120, DS: 144 }; // horas desde el domingo 00:00 (servidor): CS viernes, DS sábado
+// Ventana de inscripción, en horas desde el domingo 00:00 (hora del servidor, UTC-2).
+// Abre: CS viernes 00:00 (120), DS sábado 00:00 (144).
+// Cierra: CS lunes 19:00 (24+19 = 43), DS miércoles 19:00 (72+19 = 91).
+// Debe coincidir con REG_WINDOW en index.html.
+const REG_WINDOW = { CS: { open: 120, close: 43 }, DS: { open: 144, close: 91 } };
+const OPEN_HOUR = { CS: REG_WINDOW.CS.open, DS: REG_WINDOW.DS.open };
 const MAX_REG_HISTORY = 30;
 
 // Día (AAAA-MM-DD, hora del servidor) en que abrieron por última vez las inscripciones de cada evento.
@@ -273,9 +278,8 @@ function memberName(state, v) {
 function isEventOpen(ev, now = nowFn()) {
     const d = new Date(now.getTime() - 2 * 3600000);
     const h = d.getUTCDay() * 24 + d.getUTCHours() + d.getUTCMinutes() / 60;
-    if (ev === 'CS') return h >= 120 || h < 35;
-    if (ev === 'DS') return h >= 144 || h < 83;
-    return false;
+    const w = REG_WINDOW[ev];
+    return !!w && (h >= w.open || h < w.close);
 }
 function assertCanRegister(state, ev, admin) {
     if (admin) return;

@@ -1025,16 +1025,18 @@
         }
 
         // ================= HORARIOS / EVENTOS =================
+        // Ventana de inscripción, en horas desde el domingo 00:00 (hora del servidor).
+        // Abre: CS viernes 00:00 (120), DS sábado 00:00 (144).
+        // Cierra: CS lunes 19:00 (24+19 = 43), DS miércoles 19:00 (72+19 = 91).
+        // Debe coincidir con REG_WINDOW en netlify/functions/api.mjs.
+        const REG_WINDOW = { CS: { open: 120, close: 43 }, DS: { open: 144, close: 91 } };
         function getEventTimeline(ev, timeInHours) {
-            let isOpen = false; let nextTransition = 0;
-            if (ev === 'CS') {
-                if (timeInHours >= 120 || timeInHours < 35) { isOpen = true; nextTransition = (timeInHours >= 120) ? (168 + 35) : 35; }
-                else { isOpen = false; nextTransition = 120; }
-            } else if (ev === 'DS') {
-                if (timeInHours >= 144 || timeInHours < 83) { isOpen = true; nextTransition = (timeInHours >= 144) ? (168 + 83) : 83; }
-                else { isOpen = false; nextTransition = 144; }
+            const w = REG_WINDOW[ev];
+            if (!w) return { isOpen: false, nextTransition: 0 };
+            if (timeInHours >= w.open || timeInHours < w.close) {
+                return { isOpen: true, nextTransition: timeInHours >= w.open ? 168 + w.close : w.close };
             }
-            return { isOpen, nextTransition };
+            return { isOpen: false, nextTransition: w.open };
         }
 
         function formatTimeDiff(diffHours) {
