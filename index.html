@@ -298,6 +298,11 @@
                     <h2 class="font-cinzel font-bold text-lg text-yellow-500" data-i="draw-title">Sorteo Divino de Trenes</h2>
                     <p class="text-xs text-stone-400" data-i="draw-desc">Pega la lista de participantes y séllala.</p>
                     <textarea id="bulk-names" rows="6" data-i-ph="ph-bulk-names" class="w-full bg-[#090d0a] border border-green-900/50 rounded-lg p-3 text-xs text-stone-200 outline-none resize-none" placeholder="Nombres..."></textarea>
+                    <input type="file" id="ocr-files" accept="image/*" multiple class="hidden" onchange="readScreenshotsFromInput(this)">
+                    <button id="btn-ocr" onclick="document.getElementById('ocr-files').click()" class="touch-btn w-full py-2.5 bg-[#090d0a] border border-yellow-700/60 text-yellow-400 font-bold rounded-lg font-cinzel text-xs">
+                        <i class="fa-solid fa-camera mr-1"></i> <span data-i="btn-ocr">LEER DESDE CAPTURAS</span>
+                    </button>
+                    <p id="ocr-status" class="hidden text-[11px] text-amber-400 text-center"></p>
                     <button onclick="loadParticipants()" class="touch-btn w-full py-3 bg-green-900/80 text-yellow-500 font-bold rounded-lg font-cinzel text-xs" data-i="btn-seal">
                         SELLAR PARTICIPANTES
                     </button>
@@ -557,6 +562,35 @@
         </div>
     </div>
 
+    <!-- MODAL REVISIÓN DE CAPTURAS -->
+    <div id="ocr-modal" class="hidden fixed inset-0 z-[200] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+        <div class="card-glass p-5 rounded-xl w-full max-w-lg space-y-3 text-xs sm:text-sm border border-yellow-700/50 flex flex-col max-h-[90vh]">
+            <h3 class="font-cinzel font-bold text-base text-yellow-500" data-i="modal-ocr-title">Participantes detectados</h3>
+            <p class="text-[11px] text-stone-400" data-i="ocr-hint">Revisa la lista: desmarca a quien no corresponda y agrega a quien falte.</p>
+            <div class="flex justify-between items-center text-[11px]">
+                <span class="text-stone-300"><span id="ocr-count">0</span> <span data-i="t_selected">seleccionados</span></span>
+                <span class="space-x-3">
+                    <button onclick="ocrSelectAll(true)" class="text-yellow-400 underline" data-i="t_all">Todos</button>
+                    <button onclick="ocrSelectAll(false)" class="text-stone-400 underline" data-i="t_none">Ninguno</button>
+                </span>
+            </div>
+            <div id="ocr-matched" class="overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1 pr-1 min-h-0"></div>
+            <div class="flex gap-2">
+                <input id="ocr-add-input" list="ocr-names-list" data-i-ph="ph-ocr-add" placeholder="Agregar guerrero..." onkeydown="if(event.key === 'Enter') ocrAddManual()" class="flex-1 bg-[#090d0a] border border-green-900 rounded-lg px-3 py-2 text-stone-200 outline-none">
+                <datalist id="ocr-names-list"></datalist>
+                <button onclick="ocrAddManual()" class="px-3 py-2 bg-green-900/80 text-yellow-400 rounded-lg font-bold"><i class="fa-solid fa-plus"></i></button>
+            </div>
+            <details id="ocr-unmatched-box" class="hidden text-[11px] text-stone-400">
+                <summary class="cursor-pointer"><span data-i="t_unmatched">Texto no reconocido</span> (<span id="ocr-unmatched-count">0</span>)</summary>
+                <div id="ocr-unmatched" class="mt-1 max-h-28 overflow-y-auto font-mono text-[10px] text-stone-500 whitespace-pre-wrap"></div>
+            </details>
+            <div class="flex justify-end space-x-2 pt-1">
+                <button onclick="closeModal('ocr-modal')" class="px-3 py-1.5 bg-stone-800 text-stone-300 rounded-lg" data-i="btn-cancel">Cancelar</button>
+                <button onclick="ocrUseList()" class="px-3 py-1.5 bg-yellow-700 text-stone-100 rounded-lg font-bold"><span data-i="btn-ocr-use">Usar esta lista</span></button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL AGREGAR PARTICIPANTE -->
     <div id="add-member-modal" class="hidden fixed inset-0 z-[200] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
         <div class="card-glass p-5 rounded-xl w-full max-w-sm space-y-3 text-xs sm:text-sm border border-yellow-600/50">
@@ -685,7 +719,14 @@
                 "modal-news-edit": "Editar Noticia", "lbl-news-type": "Tipo", "lbl-news-title": "Título",
                 "lbl-news-body": "Texto (puedes pegarlo desde Discord)", "lbl-news-link": "Enlace (opcional, ej: mensaje de Discord)",
                 "lbl-news-pinned": "Fijar arriba", "alert_news_title": "Escribe un título.", "alert_news_ok": "✅ ¡Publicado!",
-                "confirm_delete_news": "¿Borrar esta publicación?", "t_pinned": "Fijada"
+                "confirm_delete_news": "¿Borrar esta publicación?", "t_pinned": "Fijada",
+                "btn-ocr": "LEER DESDE CAPTURAS", "modal-ocr-title": "Participantes detectados",
+                "ocr-hint": "Revisa la lista: desmarca a quien no corresponda y agrega a quien falte.", "t_selected": "seleccionados",
+                "t_all": "Todos", "t_none": "Ninguno", "ph-ocr-add": "Agregar guerrero...", "t_unmatched": "Texto no reconocido",
+                "btn-ocr-use": "Usar esta lista", "ocr_loading": "Preparando el lector (solo la primera vez tarda un poco)...",
+                "ocr_reading": "Leyendo captura", "ocr_matching": "Buscando nombres...", "ocr_load_err": "No se pudo cargar el lector de imágenes. Revisa tu conexión.",
+                "ocr_none": "No se reconoció ningún guerrero en las capturas. Prueba con capturas más nítidas o agrégalos a mano.",
+                "ocr_used": "✅ Lista cargada. Revísala y toca SELLAR PARTICIPANTES."
             },
             EN: {
                 "menu": "Menu", "menu-home": "Home", "menu-insc": "DS & CS Registration", "menu-sorteo": "Divine Draw", "menu-powers": "Battalion & Powers",
@@ -773,7 +814,14 @@
                 "modal-news-edit": "Edit News", "lbl-news-type": "Type", "lbl-news-title": "Title",
                 "lbl-news-body": "Text (you can paste it from Discord)", "lbl-news-link": "Link (optional, e.g. Discord message)",
                 "lbl-news-pinned": "Pin to top", "alert_news_title": "Enter a title.", "alert_news_ok": "✅ Posted!",
-                "confirm_delete_news": "Delete this post?", "t_pinned": "Pinned"
+                "confirm_delete_news": "Delete this post?", "t_pinned": "Pinned",
+                "btn-ocr": "READ FROM SCREENSHOTS", "modal-ocr-title": "Detected participants",
+                "ocr-hint": "Review the list: untick anyone who shouldn't be there and add anyone missing.", "t_selected": "selected",
+                "t_all": "All", "t_none": "None", "ph-ocr-add": "Add warrior...", "t_unmatched": "Unrecognized text",
+                "btn-ocr-use": "Use this list", "ocr_loading": "Preparing the reader (only slow the first time)...",
+                "ocr_reading": "Reading screenshot", "ocr_matching": "Looking for names...", "ocr_load_err": "Could not load the image reader. Check your connection.",
+                "ocr_none": "No warriors were recognized in the screenshots. Try sharper screenshots or add them manually.",
+                "ocr_used": "✅ List loaded. Review it and tap SEAL PARTICIPANTS."
             }
         };
 
@@ -1656,6 +1704,204 @@
             document.getElementById('winner-display').textContent = '...';
         }
 
+        // ================= LEER PARTICIPANTES DESDE CAPTURAS =================
+        // El texto se lee en el mismo celular con Tesseract.js (gratis, no usa el servidor)
+        // y se compara con la lista de miembros, así los errores de lectura se corrigen solos.
+        const TESSERACT_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js';
+        let tesseractLoading = null;
+        function loadTesseract() {
+            if (window.Tesseract) return Promise.resolve();
+            if (!tesseractLoading) {
+                tesseractLoading = new Promise((resolve, reject) => {
+                    const s = document.createElement('script');
+                    s.src = TESSERACT_URL;
+                    s.onload = resolve;
+                    s.onerror = () => { tesseractLoading = null; reject(new Error('load')); };
+                    document.head.appendChild(s);
+                });
+            }
+            return tesseractLoading;
+        }
+
+        // Agranda la imagen, la pasa a grises y, si el fondo es oscuro (como en el juego), invierte los colores:
+        // el lector funciona mejor con texto oscuro sobre fondo claro.
+        async function prepareScreenshot(file) {
+            const img = await createImageBitmap(file);
+            const scale = Math.max(1, Math.min(3, 2000 / img.width));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const px = data.data;
+            let sum = 0;
+            for (let i = 0; i < px.length; i += 4) {
+                const g = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+                px[i] = px[i + 1] = px[i + 2] = g;
+                sum += g;
+            }
+            const invert = sum / (px.length / 4) < 128;
+            for (let i = 0; i < px.length; i += 4) {
+                let g = invert ? 255 - px[i] : px[i];
+                g = Math.max(0, Math.min(255, (g - 128) * 1.4 + 128)); // más contraste
+                px[i] = px[i + 1] = px[i + 2] = g;
+            }
+            ctx.putImageData(data, 0, 0);
+            return canvas;
+        }
+
+        function ocrStatus(msg) {
+            const el = document.getElementById('ocr-status');
+            el.textContent = msg || '';
+            el.classList.toggle('hidden', !msg);
+        }
+
+        async function readScreenshotsFromInput(input) {
+            const files = [...(input.files || [])];
+            input.value = '';
+            if (!files.length) return;
+            const btn = document.getElementById('btn-ocr');
+            btn.disabled = true;
+            let worker = null;
+            try {
+                ocrStatus(getT('ocr_loading'));
+                try { await loadTesseract(); } catch { alert(getT('ocr_load_err')); return; }
+                let current = 0;
+                worker = await Tesseract.createWorker('eng', 1, {
+                    logger: m => {
+                        if (m.status === 'recognizing text') ocrStatus(`${getT('ocr_reading')} ${current + 1}/${files.length}... ${Math.round(m.progress * 100)}%`);
+                    }
+                });
+                // "Texto disperso": las pantallas del juego tienen texto en filas y columnas, no un párrafo.
+                // (Por defecto Tesseract lee la imagen como un solo bloque y mezcla las filas.)
+                await worker.setParameters({ tessedit_pageseg_mode: '11' });
+                const texts = [];
+                for (current = 0; current < files.length; current++) {
+                    ocrStatus(`${getT('ocr_reading')} ${current + 1}/${files.length}...`);
+                    const canvas = await prepareScreenshot(files[current]);
+                    const { data } = await worker.recognize(canvas);
+                    texts.push(data.text || '');
+                }
+                ocrStatus(getT('ocr_matching'));
+                const result = matchMembersInText(texts.join('\n'));
+                if (!result.matched.length) alert(getT('ocr_none'));
+                openOcrReview(result);
+            } catch (e) {
+                console.error(e);
+                alert(getT('ocr_load_err'));
+            } finally {
+                if (worker) worker.terminate().catch(() => {});
+                ocrStatus('');
+                btn.disabled = false;
+            }
+        }
+
+        // Solo letras y números, sin acentos ni mayúsculas.
+        function ocrKey(s) { return normalizeText(s).replace(/[^a-z0-9]/g, ''); }
+        function levenshtein(a, b) {
+            const m = a.length, n = b.length;
+            let prev = Array.from({ length: n + 1 }, (_, j) => j);
+            for (let i = 1; i <= m; i++) {
+                const cur = [i];
+                for (let j = 1; j <= n; j++) {
+                    cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+                }
+                prev = cur;
+            }
+            return prev[n];
+        }
+        // Qué tan bien aparece el nombre dentro de una línea leída (1 = exacto).
+        function nameScoreInLine(name, line) {
+            if (line.includes(name)) return 1;
+            if (name.length < 5) return 0; // nombres cortos: solo coincidencia exacta
+            let best = 0;
+            for (const len of [name.length - 1, name.length, name.length + 1]) {
+                for (let i = 0; i + len <= line.length; i++) {
+                    const s = 1 - levenshtein(name, line.substr(i, len)) / name.length;
+                    if (s > best) best = s;
+                }
+            }
+            return best;
+        }
+        // Cada línea leída se asigna a UN guerrero: el que mejor coincide (y, si empatan, el de nombre más largo).
+        // Así un nombre corto parecido (ej "KillB") no aparece por estar "dentro" de otro ("KillïnPïxîeDuśt").
+        function matchMembersInText(text) {
+            const lines = text.split(/\n+/).map(raw => ({ raw: raw.trim(), key: ocrKey(raw) })).filter(l => l.key.length >= 2);
+            const members = allianceNames.map(name => ({ name, key: ocrKey(name) })).filter(m => m.key.length >= 2);
+            const found = new Set();
+            const usedLines = new Set();
+            lines.forEach((l, i) => {
+                let best = null;
+                for (const m of members) {
+                    const threshold = m.key.length >= 8 ? 0.75 : m.key.length >= 5 ? 0.8 : 1;
+                    const s = nameScoreInLine(m.key, l.key);
+                    if (s < threshold) continue;
+                    if (!best || s > best.s || (s === best.s && m.key.length > best.len)) best = { name: m.name, s, len: m.key.length };
+                }
+                if (best) { found.add(best.name); usedLines.add(i); }
+            });
+            const matched = allianceNames.filter(n => found.has(n));
+            const unmatched = lines.filter((l, i) => !usedLines.has(i) && /[a-z]{3,}/.test(l.key)).map(l => l.raw);
+            return { matched, unmatched };
+        }
+
+        function openOcrReview({ matched, unmatched }) {
+            const box = document.getElementById('ocr-matched');
+            box.innerHTML = '';
+            [...matched].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' })).forEach(n => ocrAddRow(n, true));
+            document.getElementById('ocr-names-list').innerHTML = allianceNames.map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
+            document.getElementById('ocr-unmatched').textContent = unmatched.join('\n');
+            document.getElementById('ocr-unmatched-count').textContent = unmatched.length;
+            document.getElementById('ocr-unmatched-box').classList.toggle('hidden', !unmatched.length);
+            updateOcrCount();
+            document.getElementById('ocr-modal').classList.remove('hidden');
+        }
+        function ocrAddRow(name, checked) {
+            const label = document.createElement('label');
+            label.className = 'flex items-center gap-2 bg-[#090d0a] border border-green-900/40 rounded-lg px-2 py-1.5 text-stone-200 cursor-pointer';
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.checked = checked;
+            cb.dataset.name = name;
+            cb.onchange = updateOcrCount;
+            const span = document.createElement('span');
+            span.className = 'truncate';
+            span.textContent = name;
+            label.append(cb, span);
+            document.getElementById('ocr-matched').appendChild(label);
+        }
+        function ocrSelectedNames() {
+            return [...document.querySelectorAll('#ocr-matched input[type=checkbox]')].filter(c => c.checked).map(c => c.dataset.name);
+        }
+        function updateOcrCount() { document.getElementById('ocr-count').textContent = ocrSelectedNames().length; }
+        function ocrSelectAll(on) {
+            document.querySelectorAll('#ocr-matched input[type=checkbox]').forEach(c => { c.checked = on; });
+            updateOcrCount();
+        }
+        function ocrAddManual() {
+            const input = document.getElementById('ocr-add-input');
+            const typed = input.value.trim();
+            if (!typed) return;
+            const name = allianceNames.find(n => n.toLowerCase() === typed.toLowerCase()) || typed;
+            const existing = [...document.querySelectorAll('#ocr-matched input[type=checkbox]')].find(c => c.dataset.name.toLowerCase() === name.toLowerCase());
+            if (existing) existing.checked = true; else ocrAddRow(name, true);
+            input.value = '';
+            updateOcrCount();
+        }
+        function ocrUseList() {
+            const names = ocrSelectedNames();
+            if (!names.length) { alert(getT('alert_names')); return; }
+            const area = document.getElementById('bulk-names');
+            const current = area.value.split(/[\n,]+/).map(n => n.trim()).filter(Boolean);
+            const merged = [...current];
+            names.forEach(n => { if (!merged.some(m => m.toLowerCase() === n.toLowerCase())) merged.push(n); });
+            area.value = merged.join('\n');
+            closeModal('ocr-modal');
+            alert(getT('ocr_used'));
+        }
+
         function loadParticipants() {
             const raw = document.getElementById('bulk-names').value;
             loadedPlayers = [...new Set(raw.split(/[\n,]+/).map(n => n.trim()).filter(n => n.length > 0))];
@@ -2044,7 +2290,7 @@
         // ================= ARRANQUE =================
         function anyModalOpen() {
             return ['member-gate', 'inbox-modal', 'admin-password-modal', 'edit-train-modal', 'edit-discord-modal', 'news-modal', 'add-member-modal',
-                'power-history-modal', 'rounds-modal', 'week-modal']
+                'power-history-modal', 'rounds-modal', 'week-modal', 'ocr-modal']
                 .some(id => !document.getElementById(id).classList.contains('hidden'));
         }
 
