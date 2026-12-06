@@ -699,7 +699,8 @@
                 "t_done": "Finalizado", "t_no_trains": "Todavía no hay trenes cargados.", "alert_train_saved": "✅ ¡Tren guardado!",
                 "alert_train_names": "Completa Conductor y Lord VIP.", "t_manual": "Manual", "t_no_time": "Sin hora",
                 "btn-week": "Programar semana", "modal-week-title": "Programar Trenes de la Semana", "lbl-week-start": "Desde el día",
-                "t_week_existing": "Ya cargado", "week-hint": "Completa solo los días que quieras. Las horas son del servidor (S). Los días vacíos no se guardan.", "alert_week_incomplete": "Cada día con tren necesita Conductor y Lord VIP.",
+                "t_week_existing": "Ya cargado", "week-hint": "Hasta 2 trenes por día. Completa solo los que quieras; puedes cambiar el día y la hora (del servidor, S) de cada uno. Los vacíos no se guardan.",
+                "t_train": "Tren", "t_running": "EN CURSO", "alert_week_incomplete": "Cada tren necesita Conductor, Lord VIP y día.",
                 "alert_week_empty": "No cargaste ningún tren.", "alert_week_ok": "✅ ¡Trenes de la semana guardados!",
                 "last30-title": "Últimos 30 Conductores y VIPs", "btn-close-round": "Cerrar ronda", "btn-rounds": "Rondas",
                 "t_lock": "Bloquear edición", "t_unlock": "Desbloquear edición",
@@ -794,7 +795,8 @@
                 "t_done": "Done", "t_no_trains": "No trains yet.", "alert_train_saved": "✅ Train saved!",
                 "alert_train_names": "Fill in Driver and Lord VIP.", "t_manual": "Manual", "t_no_time": "No time",
                 "btn-week": "Plan week", "modal-week-title": "Plan the Week's Trains", "lbl-week-start": "Starting",
-                "t_week_existing": "Already set", "week-hint": "Fill in only the days you want. Times are server time (S). Empty days are not saved.", "alert_week_incomplete": "Each day with a train needs Driver and Lord VIP.",
+                "t_week_existing": "Already set", "week-hint": "Up to 2 trains per day. Fill in only the ones you want; you can change each one's day and time (server time, S). Empty ones are not saved.",
+                "t_train": "Train", "t_running": "RUNNING", "alert_week_incomplete": "Each train needs Driver, Lord VIP and day.",
                 "alert_week_empty": "You didn't enter any train.", "alert_week_ok": "✅ Week's trains saved!",
                 "last30-title": "Last 30 Drivers & VIPs", "btn-close-round": "Close round", "btn-rounds": "Rounds",
                 "t_lock": "Lock editing", "t_unlock": "Unlock editing",
@@ -1956,10 +1958,38 @@
         }
         function trainSortKey(item) { return item.trainDate || legacyDateStr(item.Date) || ''; }
         // Ordenados del más viejo al más nuevo; a igual fecha, por orden de carga.
+        // Día + hora (los trenes sin hora van al final del día).
+        function trainDateTimeKey(item) { return `${trainSortKey(item)} ${item.trainTime || '24:00'}`; }
+        // Ordenados del más viejo al más nuevo por día y hora; a igual día y hora, por orden de carga.
         function sortedTrains() {
             return historyData.map((item, i) => ({ item, i }))
-                .sort((a, b) => (trainSortKey(a.item).localeCompare(trainSortKey(b.item))) || (a.i - b.i))
+                .sort((a, b) => (trainDateTimeKey(a.item).localeCompare(trainDateTimeKey(b.item))) || (a.i - b.i))
                 .map(x => x.item);
+        }
+        // Momento actual del servidor como "AAAA-MM-DD HH:MM".
+        function serverNowKey() {
+            const d = getServerDate();
+            return `${serverDateStr(0)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+        }
+        // Un tren se considera "en curso" durante la hora siguiente a su salida; después, finalizado.
+        const TRAIN_RUNNING_MIN = 60;
+        function trainEndKey(item) {
+            const date = trainSortKey(item);
+            if (!date) return '';
+            if (!item.trainTime) return `${date} 24:00`;
+            const [h, m] = item.trainTime.split(':').map(Number);
+            const total = h * 60 + m + TRAIN_RUNNING_MIN;
+            const day = total >= 1440 ? addDaysStr(date, 1) : date;
+            const mins = total % 1440;
+            return `${day} ${pad2(Math.floor(mins / 60))}:${pad2(mins % 60)}`;
+        }
+        function trainState(item) {
+            const now = serverNowKey();
+            const start = trainDateTimeKey(item);
+            if (!trainSortKey(item)) return 'unknown';
+            if (now >= trainEndKey(item)) return 'done';
+            if (item.trainTime && now >= start) return 'running';
+            return 'upcoming';
         }
         function formatTrainDay(dateStr, opts = { weekday: 'long', day: 'numeric', month: 'numeric' }) {
             const [y, m, d] = dateStr.split('-').map(Number);
@@ -1976,6 +2006,12 @@
             const localDay = `${local.getFullYear()}-${pad2(local.getMonth() + 1)}-${pad2(local.getDate())}`;
             if (localDay !== dateStr) txt += ` (${local.toLocaleDateString(currentLang === 'ES' ? 'es' : 'en', { weekday: 'short' })})`;
             return txt;
+        }
+        function trainBadge(item) {
+            const state = trainState(item);
+            if (state === 'running') return `<span class="text-[10px] bg-red-800 text-white px-2 py-0.5 rounded-full font-bold animate-pulse">${getT('t_running')}</span>`;
+            if (state === 'done') return `<span class="text-[10px] bg-stone-800 text-stone-400 px-2 py-0.5 rounded-full">${getT('t_done')}</span>`;
+            return dayBadge(trainSortKey(item));
         }
         function dayBadge(dateStr) {
             if (!dateStr) return '';
@@ -1994,9 +2030,9 @@
 
         // El Home muestra el tren de hoy (o el próximo) y el siguiente; si no hay próximos, los últimos.
         function homeTrains() {
-            const today = serverDateStr(0);
             const all = sortedTrains();
-            const upcoming = all.filter(it => trainSortKey(it) >= today);
+            // Próximos = los que no terminaron (incluye el que está en curso).
+            const upcoming = all.filter(it => trainSortKey(it) && trainState(it) !== 'done');
             if (upcoming.length >= 2) return upcoming.slice(0, 2);
             const past = all.filter(it => !upcoming.includes(it));
             return [...past.slice(-(2 - upcoming.length)), ...upcoming];
@@ -2023,7 +2059,7 @@
                 return `<div class="bg-[#090d0a] p-3.5 rounded-xl border border-yellow-900/50 space-y-2">
                     <div class="flex justify-between items-center gap-2">
                         <span class="font-cinzel font-bold text-sm text-yellow-400">${dayTxt}</span>
-                        <span class="flex items-center gap-2">${dayBadge(dateStr)}${editBtn}</span>
+                        <span class="flex items-center gap-2">${trainBadge(item)}${editBtn}</span>
                     </div>
                     <div class="grid grid-cols-2 gap-2">
                         <div><span class="text-[10px] text-stone-400 font-cinzel uppercase block">${getT('driver-lbl')}</span><strong class="text-stone-100 font-cinzel text-sm block truncate">${escapeHtml(item.Driver)}</strong></div>
@@ -2090,7 +2126,7 @@
             const key = trainSortKey(it);
             if (!key) return String(it.Date || '');
             const [, m, d] = key.split('-');
-            return `${Number(d)}/${Number(m)}`;
+            return `${Number(d)}/${Number(m)}${it.trainTime ? ' ' + it.trainTime : ''}`;
         }
         function last30Trains() { return sortedTrains().reverse().slice(0, 30); }
         function renderLast30() {
@@ -2128,27 +2164,38 @@
             renderWeekRows();
             document.getElementById('week-modal').classList.remove('hidden');
         }
+        // Horas propuestas para Tren 1 y Tren 2: las de los últimos trenes cargados (se pueden cambiar).
+        function defaultSlotTimes() {
+            const times = [...new Set(sortedTrains().filter(h => h.trainTime).slice(-6).map(h => h.trainTime))].sort();
+            if (times.length >= 2) return [times[0], times[times.length - 1]];
+            return [times[0] || defaultTrainTime(), ''];
+        }
         function renderWeekRows() {
             const start = document.getElementById('week-start').value || serverDateStr(1);
-            const time = defaultTrainTime();
+            const [time1, time2] = defaultSlotTimes();
             const inp = 'w-full bg-[#090d0a] border border-green-900 rounded-lg px-2 py-1.5 text-stone-200 outline-none';
-            document.getElementById('week-rows').innerHTML = [0, 1, 2, 3, 4, 5, 6].map(i => {
-                const date = addDaysStr(start, i);
-                const existing = historyData.filter(h => trainSortKey(h) === date);
-                const note = existing.length
-                    ? `<div class="text-[10px] text-amber-400">${getT('t_week_existing')}: ${existing.map(h => `${escapeHtml(h.Driver)} / ${escapeHtml(h.VIP)}`).join(' · ')}</div>`
-                    : '';
-                return `<div class="week-row bg-[#090d0a]/60 border border-green-900/40 rounded-lg p-2 space-y-1" data-date="${date}">
-                    <div class="font-cinzel text-yellow-400 text-xs font-bold">${formatTrainDay(date)}</div>
-                    ${note}
-                    <div class="grid grid-cols-2 sm:grid-cols-[1fr_1fr_7rem] gap-2">
+            const trainRow = (n, date, time) => `
+                <div class="week-row border-l-2 ${n === 1 ? 'border-yellow-600/60' : 'border-amber-800/60'} pl-2 space-y-1.5">
+                    <div class="text-[10px] font-bold uppercase ${n === 1 ? 'text-yellow-500' : 'text-amber-500'}">${getT('t_train')} ${n}</div>
+                    <div class="grid grid-cols-2 gap-2">
                         <input list="alliance-names-list" class="w-driver ${inp}" placeholder="${getT('th-driver')}" maxlength="60">
                         <input list="alliance-names-list" class="w-vip ${inp}" placeholder="${getT('th-vip')}" maxlength="60">
-                        <label class="col-span-2 sm:col-span-1 flex items-center gap-2 text-[10px] text-stone-400">
-                            <span class="sm:hidden">S:</span>
-                            <input type="time" class="w-time ${inp} font-mono text-center" value="${time}">
-                        </label>
+                        <input type="date" class="w-date ${inp} font-mono" value="${date}">
+                        <label class="flex items-center gap-1.5 text-[10px] text-stone-400"><span>S:</span>
+                            <input type="time" class="w-time ${inp} font-mono text-center" value="${time}"></label>
                     </div>
+                </div>`;
+            document.getElementById('week-rows').innerHTML = [0, 1, 2, 3, 4, 5, 6].map(i => {
+                const date = addDaysStr(start, i);
+                const existing = sortedTrains().filter(h => trainSortKey(h) === date);
+                const note = existing.length
+                    ? `<div class="text-[10px] text-amber-400">${getT('t_week_existing')}: ${existing.map(h => `${h.trainTime ? escapeHtml(h.trainTime) + ' ' : ''}${escapeHtml(h.Driver)} / ${escapeHtml(h.VIP)}`).join(' · ')}</div>`
+                    : '';
+                return `<div class="bg-[#090d0a]/60 border border-green-900/40 rounded-lg p-2 space-y-2">
+                    <div class="font-cinzel text-yellow-400 text-xs font-bold">${formatTrainDay(date)}</div>
+                    ${note}
+                    ${trainRow(1, date, time1)}
+                    ${trainRow(2, date, time2)}
                 </div>`;
             }).join('');
         }
@@ -2158,8 +2205,9 @@
                 const driver = row.querySelector('.w-driver').value.trim();
                 const vip = row.querySelector('.w-vip').value.trim();
                 if (!driver && !vip) continue;
-                if (!driver || !vip) { alert(getT('alert_week_incomplete')); return; }
-                trains.push({ driver, vip, trainDate: row.dataset.date, trainTime: row.querySelector('.w-time').value });
+                const trainDate = row.querySelector('.w-date').value;
+                if (!driver || !vip || !trainDate) { alert(getT('alert_week_incomplete')); return; }
+                trains.push({ driver, vip, trainDate, trainTime: row.querySelector('.w-time').value });
             }
             if (!trains.length) { alert(getT('alert_week_empty')); return; }
             closeModal('week-modal');
@@ -2181,7 +2229,7 @@
                 const dayTxt = item.trainDate ? formatTrainDay(item.trainDate, { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' }) : escapeHtml(item.Date);
                 const manual = item.Config === 'Manual' ? ` <span class="text-[9px] text-stone-500 uppercase">(${getT('t_manual')})</span>` : '';
                 return `<tr class="border-b border-green-900/30">
-                    <td class="px-4 py-3 whitespace-nowrap">${dayTxt}${manual} ${dayBadge(dateStr)}</td>
+                    <td class="px-4 py-3 whitespace-nowrap">${dayTxt}${manual} ${trainBadge(item)}</td>
                     <td class="px-4 py-3 font-mono whitespace-nowrap">${item.trainTime ? escapeHtml(item.trainTime) : '—'}</td>
                     <td class="px-4 py-3">${escapeHtml(item.Driver)}</td>
                     <td class="px-4 py-3 text-yellow-500">${escapeHtml(item.VIP)}</td>
