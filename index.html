@@ -299,7 +299,7 @@
                     <p class="text-xs text-stone-400" data-i="draw-desc">Pega la lista de participantes y séllala.</p>
                     <textarea id="bulk-names" rows="6" data-i-ph="ph-bulk-names" class="w-full bg-[#090d0a] border border-green-900/50 rounded-lg p-3 text-xs text-stone-200 outline-none resize-none" placeholder="Nombres..."></textarea>
                     <input type="file" id="ocr-files" accept="image/*" multiple class="hidden" onchange="readScreenshotsFromInput(this)">
-                    <button id="btn-ocr" onclick="document.getElementById('ocr-files').click()" class="touch-btn w-full py-2.5 bg-[#090d0a] border border-yellow-700/60 text-yellow-400 font-bold rounded-lg font-cinzel text-xs">
+                    <button id="btn-ocr" onclick="checkAdmin(() => document.getElementById('ocr-files').click())" class="hidden touch-btn w-full py-2.5 bg-[#090d0a] border border-yellow-700/60 text-yellow-400 font-bold rounded-lg font-cinzel text-xs">
                         <i class="fa-solid fa-camera mr-1"></i> <span data-i="btn-ocr">LEER DESDE CAPTURAS</span>
                     </button>
                     <p id="ocr-status" class="hidden text-[11px] text-amber-400 text-center"></p>
@@ -1761,7 +1761,7 @@
         async function readScreenshotsFromInput(input) {
             const files = [...(input.files || [])];
             input.value = '';
-            if (!files.length) return;
+            if (!files.length || !isAdmin()) return; // solo admins
             const btn = document.getElementById('btn-ocr');
             btn.disabled = true;
             let worker = null;
@@ -2209,7 +2209,7 @@
             const inboxBtn = document.getElementById('admin-inbox-btn');
             const inboxBadge = document.getElementById('inbox-badge');
 
-            ['btn-add-train-home', 'btn-add-train-hist', 'btn-week-home', 'btn-week-hist', 'btn-edit-discord', 'btn-add-news', 'powers-admin-bar'].forEach(id => {
+            ['btn-add-train-home', 'btn-add-train-hist', 'btn-week-home', 'btn-week-hist', 'btn-edit-discord', 'btn-add-news', 'powers-admin-bar', 'btn-ocr'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.classList.toggle('hidden', !admin);
             });
